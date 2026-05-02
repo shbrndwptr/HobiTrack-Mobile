@@ -1,4 +1,5 @@
-import {ScrollView,StyleSheet,Text,View,StatusBar as BarStatus} from 'react-native';
+import { useState } from 'react';
+import { ScrollView, StyleSheet, Text, View, StatusBar as BarStatus, TouchableOpacity } from 'react-native';
 
 import { SafeAreaView as SafeView } from 'react-native-safe-area-context';
 import { Bell as BellIcon } from 'lucide-react-native';
@@ -8,8 +9,25 @@ import BlogList from './src/components/ListBlog';
 
 import { useFonts as loadFonts } from 'expo-font';
 
+// Daftar kategori — nilai ini juga dipakai untuk filter di ListBlog
+// "Semua" adalah nilai default yang menampilkan semua hobi
+const CATEGORIES = [
+  { label: 'Semua',      value: 'Semua'      },
+  { label: 'Olahraga',   value: 'Olahraga'   },
+  { label: 'Fotografi',  value: 'Fotografi'  },
+  { label: 'Fashion',    value: 'Fashion'    },
+  { label: 'Makanan',    value: 'Makanan'    },
+  { label: 'Pendidikan', value: 'Pendidikan' },
+];
+
 export default function App() {
   const [loaded] = loadFonts(fonts);
+
+  // ── STATE: kategori aktif ─────────────────────────────────────────────────
+  // Menyimpan string kategori yang sedang dipilih user.
+  // Nilai default "Semua" agar semua hobi tampil saat pertama buka.
+  // State ini dikirim sebagai prop `activeCategory` ke <BlogList>.
+  const [activeCategory, setActiveCategory] = useState('Semua');
 
   if (!loaded) return null;
 
@@ -26,38 +44,43 @@ export default function App() {
       {/* Kategori Hobi */}
       <View style={styles.listCategory}>
         <ScrollView horizontal showsHorizontalScrollIndicator={false}>
-          
-          <View style={[category.item, { marginLeft: 24 }]}>
-            <Text style={[category.title, { color: palette.blue() }]}>
-              Semua
-            </Text>
-          </View>
+          {CATEGORIES.map((cat, index) => {
+            const isActive = activeCategory === cat.value;
+            const isFirst  = index === 0;
+            const isLast   = index === CATEGORIES.length - 1;
 
-          <View style={category.item}>
-            <Text style={category.title}>Olahraga</Text>
-          </View>
-
-          <View style={category.item}>
-            <Text style={category.title}>Musik</Text>
-          </View>
-
-          <View style={category.item}>
-            <Text style={category.title}>Membaca</Text>
-          </View>
-
-          <View style={category.item}>
-            <Text style={category.title}>Gaming</Text>
-          </View>
-
-          <View style={[category.item, { marginRight: 24 }]}>
-            <Text style={category.title}>Produktif</Text>
-          </View>
-
+            return (
+              // TouchableOpacity agar bisa ditekan
+              // Saat ditekan, setActiveCategory dipanggil → state berubah → UI re-render
+              <TouchableOpacity
+                key={cat.value}
+                onPress={() => setActiveCategory(cat.value)}
+                style={[
+                  category.item,
+                  isFirst  && { marginLeft: 24 },
+                  isLast   && { marginRight: 24 },
+                  // Background biru transparan jika kategori ini aktif
+                  isActive && { backgroundColor: palette.blue(0.15) },
+                ]}
+              >
+                <Text
+                  style={[
+                    category.title,
+                    // Warna teks biru jika aktif, abu-abu jika tidak
+                    { color: isActive ? palette.blue() : palette.grey(0.9) },
+                  ]}
+                >
+                  {cat.label}
+                </Text>
+              </TouchableOpacity>
+            );
+          })}
         </ScrollView>
       </View>
 
       {/* List Aktivitas */}
-      <BlogList styles={styles} />
+      {/* activeCategory dikirim sebagai prop ke BlogList untuk dipakai sebagai filter */}
+      <BlogList styles={styles} activeCategory={activeCategory} />
     </SafeView>
   );
 }
@@ -114,4 +137,3 @@ const category = StyleSheet.create({
     color: palette.grey(0.9)
   }
 });
-

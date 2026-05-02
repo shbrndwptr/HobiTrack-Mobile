@@ -1,16 +1,31 @@
+import React, { useState } from "react";
+import HobbyItem from "./HobbyItem";
 import { ScrollView, View, StyleSheet, Text, ImageBackground } from "react-native";
 import { colors } from "../../assets/theme";
 import { Bookmark } from "lucide-react-native";
 
-export default function ListBlog({ styles }) {
-  const hobbies = [
-    { title: "Membaca Buku", category: "Pendidikan", done: true },
-    { title: "Berenang", category: "Olahraga", done: false },
-    { title: "Memotret Alam", category: "Fotografi", done: true },
-    { title: "Menjahit Baju", category: "Fashion", done: false },
-    { title: "Memasak", category: "Makanan", done: true },
-    { title: "Lari Pagi", category: "Olahraga", done: false },
-  ];
+export default function ListBlog({ styles, activeCategory }) {
+   const [hobbies, setHobbies] = useState([
+    { id: 1, title: "Membaca Buku",  category: "Pendidikan", done: true  },
+    { id: 2, title: "Berenang",      category: "Olahraga",   done: false },
+    { id: 3, title: "Memotret Alam", category: "Fotografi",  done: true  },
+    { id: 4, title: "Menjahit Baju", category: "Fashion",    done: false },
+    { id: 5, title: "Memasak",       category: "Makanan",    done: true  },
+    { id: 6, title: "Lari Pagi",     category: "Olahraga",   done: false },
+  ]);
+
+  const handleToggle = (id) => {
+    setHobbies(prev =>
+      prev.map(item =>
+        item.id === id ? { ...item, done: !item.done } : item
+      )
+    );
+  };
+
+  const filteredHobbies =
+    activeCategory === "Semua"
+      ? hobbies
+      : hobbies.filter((item) => item.category === activeCategory);
 
   return (
     <ScrollView>
@@ -57,34 +72,15 @@ export default function ListBlog({ styles }) {
 
         {/*  HABIT TRACKER LIST */}
         <View style={itemVertical.listCard}>
-          {hobbies.map((item, index) => (
-            <View key={index} style={itemVertical.cardItem}>
-
-              {/* STATUS BULAT */}
-              <View
-                style={[
-                  itemVertical.statusCircle,
-                  { backgroundColor: item.done ? "#4CAF50" : "#ccc" },
-                ]}
-              >
-                <Text style={{ color: "#fff", fontWeight: "bold" }}>
-                  {item.done ? "✓" : ""}
-                </Text>
-              </View>
-
-              {/* TEXT */}
-              <View style={{ flex: 1 }}>
-                <Text style={itemVertical.cardTitle}>{item.title}</Text>
-                <Text style={itemVertical.cardCategory}>{item.category}</Text>
-              </View>
-
-              {/* STATUS */}
-              <Text style={{ color: item.done ? "#4CAF50" : "#999" }}>
-                {item.done ? "Done" : "Belum"}
-              </Text>
-
-            </View>
-          ))}
+          {filteredHobbies.map((item) => (
+            <HobbyItem
+            key={item.id}
+            title={item.title}
+            category={item.category}
+            done={item.done}
+            onToggle={() => handleToggle(item.id)}
+            />
+            ))}
         </View>
 
       </View>
