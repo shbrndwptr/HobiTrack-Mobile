@@ -1,0 +1,223 @@
+import React from 'react';
+import { StyleSheet, Text, View, ScrollView, TouchableOpacity } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
+import { Settings } from 'lucide-react-native';
+import { colors as palette } from '../../assets/theme';
+
+const ProfileData = {
+  name: 'HobiTracker',
+  joinedAt: 'Mei 2025',
+  totalHobi: 6,
+  totalDone: 3,
+  totalBookmark: 5,
+};
+
+const HOBI_LIST = [
+  { id: 1, title: 'Lari Pagi',      category: 'Olahraga',   emoji: '🏃', done: false },
+  { id: 2, title: 'Membaca Buku',   category: 'Pendidikan', emoji: '📖', done: true  },
+  { id: 3, title: 'Memotret Alam',  category: 'Fotografi',  emoji: '📸', done: true  },
+  { id: 4, title: 'Menjahit Baju',  category: 'Fashion',    emoji: '🧵', done: false },
+  { id: 5, title: 'Memasak',        category: 'Makanan',    emoji: '🍳', done: true  },
+  { id: 6, title: 'Berenang',       category: 'Olahraga',   emoji: '🏊', done: false },
+];
+
+const Profile = () => {
+  return (
+    <SafeAreaView style={styles.container}>
+
+      {/* Header */}
+      <View style={styles.header}>
+        <Text style={styles.title}>Profile</Text>
+        <Settings size={22} color={palette.black()} />
+      </View>
+
+      <ScrollView showsVerticalScrollIndicator={false}>
+
+        {/* Avatar & Nama */}
+        <View style={styles.profileSection}>
+          <View style={styles.avatar}>
+            <Text style={styles.avatarText}>HT</Text>
+          </View>
+          <Text style={styles.name}>{ProfileData.name}</Text>
+          <Text style={styles.joined}>Bergabung sejak {ProfileData.joinedAt}</Text>
+        </View>
+
+        {/* Statistik */}
+        <View style={styles.statsRow}>
+          <View style={styles.statCard}>
+            <Text style={styles.statNumber}>{ProfileData.totalHobi}</Text>
+            <Text style={styles.statLabel}>Total Hobi</Text>
+          </View>
+          <View style={styles.statCard}>
+            <Text style={styles.statNumber}>{ProfileData.totalDone}</Text>
+            <Text style={styles.statLabel}>Selesai</Text>
+          </View>
+          <View style={styles.statCard}>
+            <Text style={styles.statNumber}>{ProfileData.totalBookmark}</Text>
+            <Text style={styles.statLabel}>Bookmark</Text>
+          </View>
+        </View>
+
+        {/* Tombol Edit */}
+        <TouchableOpacity style={styles.editButton}>
+          <Text style={styles.editText}>Edit Profile</Text>
+        </TouchableOpacity>
+
+        {/* Daftar Hobi */}
+        <Text style={styles.sectionTitle}>Hobi Saya</Text>
+        <View style={styles.hobiList}>
+          {HOBI_LIST.map(item => (
+            <View key={item.id} style={styles.hobiCard}>
+              <Text style={styles.hobiEmoji}>{item.emoji}</Text>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.hobiTitle}>{item.title}</Text>
+                <Text style={styles.hobiCategory}>{item.category}</Text>
+              </View>
+              <View style={[
+                styles.statusBadge,
+                { backgroundColor: item.done ? '#4CAF5020' : '#99999920' }
+              ]}>
+                <Text style={[
+                  styles.statusText,
+                  { color: item.done ? '#4CAF50' : '#999' }
+                ]}>
+                  {item.done ? 'Done' : 'Belum'}
+                </Text>
+              </View>
+            </View>
+          ))}
+        </View>
+
+      </ScrollView>
+    </SafeAreaView>
+  );
+};
+
+export default Profile;
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: '#f9f9f9',
+  },
+  header: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 24,
+    paddingVertical: 16,
+  },
+  title: {
+    fontSize: 22,
+    fontWeight: 'bold',
+    color: '#0a0a0a',
+  },
+  profileSection: {
+    alignItems: 'center',
+    paddingVertical: 24,
+    gap: 8,
+  },
+  avatar: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    backgroundColor: '#285AC8',
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  avatarText: {
+    color: '#fff',
+    fontSize: 28,
+    fontWeight: 'bold',
+  },
+  name: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#0a0a0a',
+  },
+  joined: {
+    fontSize: 13,
+    color: '#999',
+  },
+  statsRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-around',
+    marginHorizontal: 24,
+    marginBottom: 16,
+  },
+  statCard: {
+    alignItems: 'center',
+    backgroundColor: '#fff',
+    paddingVertical: 16,
+    paddingHorizontal: 20,
+    borderRadius: 12,
+    elevation: 2,
+    gap: 4,
+  },
+  statNumber: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#285AC8',
+  },
+  statLabel: {
+    fontSize: 12,
+    color: '#999',
+  },
+  editButton: {
+    marginHorizontal: 24,
+    padding: 14,
+    backgroundColor: '#fff',
+    borderRadius: 12,
+    alignItems: 'center',
+    elevation: 2,
+    marginBottom: 24,
+  },
+  editText: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#0a0a0a',
+  },
+  sectionTitle: {
+    fontSize: 16,
+    fontWeight: 'bold',
+    color: '#0a0a0a',
+    paddingHorizontal: 24,
+    marginBottom: 12,
+  },
+  hobiList: {
+    paddingHorizontal: 24,
+    gap: 10,
+    paddingBottom: 30,
+  },
+  hobiCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 15,
+    backgroundColor: '#fff',
+    padding: 15,
+    borderRadius: 12,
+    elevation: 2,
+  },
+  hobiEmoji: {
+    fontSize: 24,
+  },
+  hobiTitle: {
+    fontSize: 14,
+    fontWeight: 'bold',
+    color: '#0a0a0a',
+  },
+  hobiCategory: {
+    fontSize: 12,
+    color: '#999',
+    marginTop: 2,
+  },
+  statusBadge: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 20,
+  },
+  statusText: {
+    fontSize: 12,
+    fontWeight: '600',
+  },
+});
