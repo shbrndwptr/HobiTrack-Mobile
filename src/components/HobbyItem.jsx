@@ -1,11 +1,13 @@
 import React from "react";
 import { View, Text, TouchableOpacity, StyleSheet } from "react-native";
+import { useNavigation } from '@react-navigation/native';
 
-export default function HobbyItem({ title, category, done, onToggle }) {
+export default function HobbyItem({ title, category, done, onToggle, id }) {
+  const navigation = useNavigation();  //
   return (
     <TouchableOpacity
       style={styles.cardItem}
-      onPress={onToggle}
+      onPress={() => navigation.navigate('HobbyDetail', { hobbyId: id })}
       activeOpacity={0.7}
     >
       {/* STATUS BULAT */}

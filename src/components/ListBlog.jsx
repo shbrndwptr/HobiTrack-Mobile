@@ -75,6 +75,7 @@ export default function ListBlog({ styles, activeCategory }) {
           {filteredHobbies.map((item) => (
             <HobbyItem
             key={item.id}
+            id={item.id}
             title={item.title}
             category={item.category}
             done={item.done}
