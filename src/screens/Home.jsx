@@ -1,6 +1,6 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useFonts as loadFonts } from 'expo-font';
-import { ScrollView, StyleSheet, Text, View, StatusBar as BarStatus, TouchableOpacity } from 'react-native';
+import { ScrollView, StyleSheet, Text, View, StatusBar as BarStatus, TouchableOpacity, Animated } from 'react-native';
 import { SafeAreaView as SafeView } from 'react-native-safe-area-context';
 import { Bell as BellIcon } from 'lucide-react-native';
 import { colors as palette, fontType as fonts } from '../../assets/theme';
@@ -18,6 +18,15 @@ const CATEGORIES = [
 const Home = () => {
   const [loaded] = loadFonts(fonts);
   const [activeCategory, setActiveCategory] = useState('Semua');
+  const bannerY   = useRef(new Animated.Value(-60)).current;
+  const bannerOpa = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    Animated.parallel([
+    Animated.timing(bannerY, { toValue: 0, duration: 500, useNativeDriver: true }),
+    Animated.timing(bannerOpa, { toValue: 1, duration: 500, useNativeDriver: true }),
+    ]).start();
+  }, []);
 
   if (!loaded) return null;
 
@@ -26,10 +35,13 @@ const Home = () => {
       <BarStatus barStyle="dark-content" backgroundColor={palette.white()} />
 
       {/* Header */}
-      <View style={styles.header}>
+      <Animated.View style={[styles.header, {
+        opacity: bannerOpa,
+        transform: [{ translateY: bannerY }]
+      }]}>
         <Text style={styles.title}>HobiTrack</Text>
         <BellIcon color={palette.black()} size={22} />
-      </View>
+      </Animated.View>
 
       {/* Kategori */}
       <View style={styles.listCategory}>

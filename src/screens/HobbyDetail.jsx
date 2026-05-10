@@ -1,11 +1,5 @@
-import React, { useState } from 'react';
-import {
-  StyleSheet,
-  Text,
-  View,
-  ScrollView,
-  TouchableOpacity,
-} from 'react-native';
+import React, { useState, useRef, useEffect } from 'react';
+import { StyleSheet, Text, View, ScrollView, TouchableOpacity, Animated } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { ArrowLeft, Heart, Bookmark, Share2 } from 'lucide-react-native';
 import { useNavigation } from '@react-navigation/native';
@@ -95,6 +89,25 @@ const HobbyDetail = ({ route }) => {
 
   const hobby = HOBI_DATA.find(item => item.id === hobbyId);
 
+  // Animated values
+  const heroScale  = useRef(new Animated.Value(0.3)).current;
+  const heroOpa    = useRef(new Animated.Value(0)).current;
+  const contentY   = useRef(new Animated.Value(50)).current;
+  const contentOpa = useRef(new Animated.Value(0)).current;
+  const progressAnim = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    // Emoji bounce masuk
+    Animated.spring(heroScale, { toValue: 1, friction: 5, useNativeDriver: true }).start();
+    Animated.timing(heroOpa, { toValue: 1, duration: 300, useNativeDriver: true }).start();
+
+    // Konten slide up setelah emoji
+    Animated.parallel([
+      Animated.timing(contentY, { toValue: 0, duration: 400, delay: 150, useNativeDriver: true }),
+      Animated.timing(contentOpa, { toValue: 1, duration: 400, delay: 150, useNativeDriver: true }),
+    ]).start();
+  }, []);
+
   if (!hobby) return null;
 
   return (
@@ -128,12 +141,14 @@ const HobbyDetail = ({ route }) => {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
       >
-        {/* Emoji & Judul */}
-        <View style={styles.heroSection}>
+        <Animated.View style={[styles.heroSection, {
+          opacity: heroOpa,
+          transform: [{ scale: heroScale }]
+        }]}>
           <View style={styles.emojiBox}>
             <Text style={styles.heroEmoji}>{hobby.emoji}</Text>
           </View>
-          <Text style={styles.heroTitle}>{hobby.title}</Text>
+            <Text style={styles.heroTitle}>{hobby.title}</Text>
           <View style={styles.badgeRow}>
             <View style={styles.badge}>
               <Text style={styles.badgeText}>{hobby.category}</Text>
@@ -144,8 +159,12 @@ const HobbyDetail = ({ route }) => {
               </Text>
             </View>
           </View>
-        </View>
+        </Animated.View>
 
+      <Animated.View style={{       
+        opacity: contentOpa,
+        transform: [{ translateY: contentY }]
+      }}>
         {/* Info */}
         <View style={styles.infoRow}>
           <View style={styles.infoCard}>
@@ -174,7 +193,7 @@ const HobbyDetail = ({ route }) => {
             </View>
           ))}
         </View>
-
+      </Animated.View>
       </ScrollView>
     </SafeAreaView>
   );

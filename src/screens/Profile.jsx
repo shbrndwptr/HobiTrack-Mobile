@@ -1,5 +1,5 @@
-import React from 'react';
-import { StyleSheet, Text, View, ScrollView, TouchableOpacity } from 'react-native';
+import React, { useRef, useEffect } from 'react';
+import { StyleSheet, Text, View, ScrollView, TouchableOpacity, Animated } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Settings } from 'lucide-react-native';
 import { colors as palette } from '../../assets/theme';
@@ -22,6 +22,34 @@ const HOBI_LIST = [
 ];
 
 const Profile = () => {
+  // Avatar scale bounce
+  const avatarScale = useRef(new Animated.Value(0)).current;
+  const avatarOpa   = useRef(new Animated.Value(0)).current;
+
+  // Stats slide dari bawah
+  const statsY   = useRef(new Animated.Value(40)).current;
+  const statsOpa = useRef(new Animated.Value(0)).current;
+
+  // Hobi list fade
+  const listOpa = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    // Avatar muncul pertama
+    Animated.parallel([
+      Animated.spring(avatarScale, { toValue: 1, friction: 5, useNativeDriver: true }),
+      Animated.timing(avatarOpa, { toValue: 1, duration: 400, useNativeDriver: true }),
+    ]).start();
+
+    // Stats slide up setelah avatar
+    Animated.parallel([
+      Animated.timing(statsY, { toValue: 0, duration: 400, delay: 200, useNativeDriver: true }),
+      Animated.timing(statsOpa, { toValue: 1, duration: 400, delay: 200, useNativeDriver: true }),
+    ]).start();
+
+    // List hobi fade in paling terakhir
+    Animated.timing(listOpa, { toValue: 1, duration: 400, delay: 400, useNativeDriver: true }).start();
+  }, []);
+
   return (
     <SafeAreaView style={styles.container}>
 
@@ -34,16 +62,19 @@ const Profile = () => {
       <ScrollView showsVerticalScrollIndicator={false}>
 
         {/* Avatar & Nama */}
-        <View style={styles.profileSection}>
+        <Animated.View style={[styles.profileSection, {
+          opacity: avatarOpa,
+          transform: [{ scale: avatarScale }]
+        }]}>
           <View style={styles.avatar}>
             <Text style={styles.avatarText}>HT</Text>
-          </View>
-          <Text style={styles.name}>{ProfileData.name}</Text>
-          <Text style={styles.joined}>Bergabung sejak {ProfileData.joinedAt}</Text>
-        </View>
+            </View>
+            <Text style={styles.name}>{ProfileData.name}</Text>
+            <Text style={styles.joined}>Bergabung sejak {ProfileData.joinedAt}</Text>
+        </Animated.View>
 
         {/* Statistik */}
-        <View style={styles.statsRow}>
+        <Animated.View style={{ opacity: statsOpa, transform: [{ translateY: statsY }] }}>
           <View style={styles.statCard}>
             <Text style={styles.statNumber}>{ProfileData.totalHobi}</Text>
             <Text style={styles.statLabel}>Total Hobi</Text>
@@ -56,7 +87,7 @@ const Profile = () => {
             <Text style={styles.statNumber}>{ProfileData.totalBookmark}</Text>
             <Text style={styles.statLabel}>Bookmark</Text>
           </View>
-        </View>
+        </Animated.View> 
 
         {/* Tombol Edit */}
         <TouchableOpacity style={styles.editButton}>
@@ -65,7 +96,7 @@ const Profile = () => {
 
         {/* Daftar Hobi */}
         <Text style={styles.sectionTitle}>Hobi Saya</Text>
-        <View style={styles.hobiList}>
+        <Animated.View style={[styles.hobiList, { opacity: listOpa }]}>
           {HOBI_LIST.map(item => (
             <View key={item.id} style={styles.hobiCard}>
               <Text style={styles.hobiEmoji}>{item.emoji}</Text>
@@ -86,7 +117,7 @@ const Profile = () => {
               </View>
             </View>
           ))}
-        </View>
+        </Animated.View>
 
       </ScrollView>
     </SafeAreaView>

@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { StyleSheet, Text, View, ScrollView, TouchableOpacity } from 'react-native';
+import React, { useState, useRef, useEffect } from 'react';
+import { StyleSheet, Text, View, ScrollView, TouchableOpacity, Animated } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Search } from 'lucide-react-native';
 import { colors as palette } from '../../assets/theme';
@@ -25,6 +25,34 @@ const HOBI_POPULER = [
 const Discover = () => {
   const [activeCategory, setActiveCategory] = useState(null);
 
+  // Animated values untuk tiap category card
+  const cardAnims = useRef(CATEGORIES.map(() => ({
+    opa: new Animated.Value(0),
+    x:   new Animated.Value(30),
+  }))).current;
+
+  // Animated value untuk list hobi
+  const listOpa = useRef(new Animated.Value(1)).current;
+
+  useEffect(() => {
+  // Stagger tiap category card masuk dari kanan
+    const anims = cardAnims.map(anim =>
+      Animated.parallel([
+        Animated.timing(anim.opa, { toValue: 1, duration: 300, useNativeDriver: true }),
+        Animated.timing(anim.x,   { toValue: 0, duration: 300, useNativeDriver: true }),
+      ])
+    );
+    Animated.stagger(80, anims).start();
+  }, []);
+
+  // Fade out → ganti filter → fade in
+  const handleCategoryPress = (label) => {
+    Animated.timing(listOpa, { toValue: 0, duration: 150, useNativeDriver: true }).start(() => {
+      setActiveCategory(activeCategory === label ? null : label);
+      Animated.timing(listOpa, { toValue: 1, duration: 200, useNativeDriver: true }).start();
+    });
+  };
+
   const filteredHobi = activeCategory
     ? HOBI_POPULER.filter(item => item.category === activeCategory)
     : HOBI_POPULER;
@@ -48,26 +76,32 @@ const Discover = () => {
         {/* Kategori */}
         <Text style={styles.sectionTitle}>Kategori</Text>
         <View style={styles.categoryGrid}>
-          {CATEGORIES.map(cat => (
-            <TouchableOpacity
+          {CATEGORIES.map((cat, i) => (
+            <Animated.View
               key={cat.id}
+              style={{
+                opacity: cardAnims[i].opa,
+                transform: [{ translateX: cardAnims[i].x }],
+                width: '30%',   // pindah width ke sini dari styles.categoryCard
+              }}
+            >
+              <TouchableOpacity
               style={[
                 styles.categoryCard,
                 activeCategory === cat.label && { backgroundColor: palette.blue(0.15), borderColor: palette.blue(0.3) }
               ]}
-              onPress={() => setActiveCategory(
-                activeCategory === cat.label ? null : cat.label
-              )}
-            >
-              <Text style={styles.categoryEmoji}>{cat.emoji}</Text>
-              <Text style={styles.categoryLabel}>{cat.label}</Text>
-            </TouchableOpacity>
-          ))}
+              onPress={() => handleCategoryPress(cat.label)}
+              >
+                <Text style={styles.categoryEmoji}>{cat.emoji}</Text>
+                <Text style={styles.categoryLabel}>{cat.label}</Text>
+                </TouchableOpacity>
+                </Animated.View>
+              ))} 
         </View>
 
         {/* Hobi Populer */}
         <Text style={styles.sectionTitle}>Hobi Populer</Text>
-        <View style={styles.hobiList}>
+        <Animated.View style={[styles.hobiList, { opacity: listOpa }]}>
           {filteredHobi.map(item => (
             <View key={item.id} style={styles.hobiCard}>
               <Text style={styles.hobiEmoji}>{item.emoji}</Text>
@@ -77,7 +111,7 @@ const Discover = () => {
               </View>
             </View>
           ))}
-        </View>
+        </Animated.View>
 
       </ScrollView>
     </SafeAreaView>
@@ -130,7 +164,6 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   categoryCard: {
-    width: '30%',
     alignItems: 'center',
     padding: 12,
     backgroundColor: '#fff',

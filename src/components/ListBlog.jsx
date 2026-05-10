@@ -72,10 +72,11 @@ export default function ListBlog({ styles, activeCategory }) {
 
         {/*  HABIT TRACKER LIST */}
         <View style={itemVertical.listCard}>
-          {filteredHobbies.map((item) => (
+          {filteredHobbies.map((item, index) => (
             <HobbyItem
             key={item.id}
             id={item.id}
+            index={index}
             title={item.title}
             category={item.category}
             done={item.done}

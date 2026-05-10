@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { StyleSheet, Text, View, ScrollView, TouchableOpacity } from 'react-native';
+import React, { useState, useRef, useEffect } from 'react';
+import { StyleSheet, Text, View, ScrollView, TouchableOpacity, Animated } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Bookmark as BookmarkIcon, Trash2 } from 'lucide-react-native';
 import { colors as palette } from '../../assets/theme';
@@ -16,6 +16,38 @@ const Bookmark = () => {
   // STATE: daftar bookmark — bisa dihapus
   const [bookmarks, setBookmarks] = useState(INITIAL_BOOKMARKS);
 
+  // Animated value untuk title slide dari kiri
+  const titleX   = useRef(new Animated.Value(-100)).current;
+  const titleOpa = useRef(new Animated.Value(0)).current;
+
+  useEffect(() => {
+    Animated.parallel([
+      Animated.timing(titleX, { toValue: 0, duration: 400, useNativeDriver: true }),
+      Animated.timing(titleOpa, { toValue: 1, duration: 400, useNativeDriver: true }),
+    ]).start();
+  }, []);
+
+  // Hapus dengan animasi slide ke kanan
+  const handleDeleteAnimated = (id) => {
+    // cari index item yang dihapus
+    const index = bookmarks.findIndex(item => item.id === id);
+    if (index === -1) return;
+
+    // buat animated value khusus item ini
+    const slideAnim = new Animated.Value(0);
+    setBookmarks(prev =>
+      prev.map(item => item.id === id ? { ...item, slideAnim } : item)
+    );
+
+    Animated.timing(slideAnim, {
+      toValue: 400,
+      duration: 250,
+      useNativeDriver: true,
+    }).start(() => {
+      setBookmarks(prev => prev.filter(item => item.id !== id));
+    });
+  };
+
   // HANDLER: hapus bookmark berdasarkan id
   const handleDelete = (id) => {
     setBookmarks(prev => prev.filter(item => item.id !== id));
@@ -26,8 +58,13 @@ const Bookmark = () => {
 
       {/* Header */}
       <View style={styles.header}>
-        <Text style={styles.title}>Bookmark</Text>
-        <Text style={styles.count}>{bookmarks.length} hobi</Text>
+        <Animated.View style={{
+          opacity: titleOpa,
+          transform: [{ translateX: titleX }]
+        }}>
+          <Text style={styles.title}>Bookmark</Text>
+        </Animated.View>
+          <Text style={styles.count}>{bookmarks.length} hobi</Text>
       </View>
 
       {/* List Bookmark */}
@@ -42,7 +79,15 @@ const Bookmark = () => {
             </View>
           ) : (
             bookmarks.map(item => (
-              <View key={item.id} style={styles.card}>
+              <Animated.View
+                key={item.id}
+                style={[
+                  styles.card,
+                  {
+                    transform: [{ translateX: item.slideAnim ?? new Animated.Value(0) }]
+                  }
+                ]}
+              >
 
                 {/* Emoji */}
                 <View style={styles.emojiBox}>
@@ -64,7 +109,7 @@ const Bookmark = () => {
                   <Trash2 size={18} color={palette.grey(0.4)} />
                 </TouchableOpacity>
 
-              </View>
+              </Animated.View> 
             ))
           )}
 
