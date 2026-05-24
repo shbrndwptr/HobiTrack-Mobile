@@ -16,6 +16,8 @@ import Register from '../screens/Register';
 import Search from '../screens/Search';
 import AddHobiForm from '../screens/AddHobiForm';
 
+import EditHobiForm from '../screens/EditHobiForm';
+
 const Tab = createBottomTabNavigator();
 const Stack = createStackNavigator();
 
@@ -123,6 +125,17 @@ const Router = () => {
       <Stack.Screen
         name="AddHobi"
         component={AddHobiForm}
+        options={{
+          headerShown: false,
+          animationEnabled: true,
+          gestureEnabled: true,
+          gestureDirection: 'horizontal',
+          ...TransitionPresets.SlideFromRightIOS,
+        }}
+      />
+      <Stack.Screen
+        name="EditHobi"
+        component={EditHobiForm}
         options={{
           headerShown: false,
           animationEnabled: true,
