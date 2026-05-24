@@ -1,8 +1,10 @@
 import React, { useRef, useEffect } from 'react';
 import { StyleSheet, Text, View, ScrollView, TouchableOpacity, Animated } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Settings } from 'lucide-react-native';
 import { colors as palette } from '../../assets/theme';
+import { useNavigation } from '@react-navigation/native';
+import { Pressable } from 'react-native';
+import { Settings, Edit } from 'lucide-react-native';
 
 const ProfileData = {
   name: 'HobiTracker',
@@ -22,6 +24,7 @@ const HOBI_LIST = [
 ];
 
 const Profile = () => {
+  const navigation = useNavigation();
   // Avatar scale bounce
   const avatarScale = useRef(new Animated.Value(0)).current;
   const avatarOpa   = useRef(new Animated.Value(0)).current;
@@ -120,6 +123,15 @@ const Profile = () => {
         </Animated.View>
 
       </ScrollView>
+      <Pressable
+        style={({ pressed }) => [
+          styles.floatingButton,
+          { opacity: pressed ? 0.8 : 1, transform: [{ scale: pressed ? 0.95 : 1 }] },
+        ]}
+        onPress={() => navigation.navigate('AddHobi')}
+      >
+        <Edit color={palette.white()} size={20} />
+      </Pressable>
     </SafeAreaView>
   );
 };
@@ -251,4 +263,13 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontWeight: '600',
   },
+  floatingButton: {
+  backgroundColor: 'rgb(253, 38, 235)',
+  padding: 15,
+  position: 'absolute',
+  bottom: 24,
+  right: 24,
+  borderRadius: 12,
+  elevation: 8,
+}
 });

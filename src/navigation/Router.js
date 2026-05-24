@@ -10,6 +10,12 @@ import Bookmark from '../screens/Bookmark';
 import Profile from '../screens/Profile';
 import HobbyDetail from '../screens/HobbyDetail';
 
+import SplashScreen from '../screens/SplashScreen';
+import Login from '../screens/Login';
+import Register from '../screens/Register';
+import Search from '../screens/Search';
+import AddHobiForm from '../screens/AddHobiForm';
+
 const Tab = createBottomTabNavigator();
 const Stack = createStackNavigator();
 
@@ -71,7 +77,7 @@ function MainApp() {
 // Stack — gabungkan MainApp + HobbyDetail
 const Router = () => {
   return (
-    <Stack.Navigator>
+    <Stack.Navigator initialRouteName="SplashScreen">
       <Stack.Screen
         name="MainApp"
         component={MainApp}
@@ -80,6 +86,43 @@ const Router = () => {
       <Stack.Screen
         name="HobbyDetail"
         component={HobbyDetail}
+        options={{
+          headerShown: false,
+          animationEnabled: true,
+          gestureEnabled: true,
+          gestureDirection: 'horizontal',
+          ...TransitionPresets.SlideFromRightIOS,
+        }}
+      />
+      <Stack.Screen
+        name="SplashScreen"
+        component={SplashScreen}
+        options={{ headerShown: false }}
+      />
+      <Stack.Screen
+        name="Login"
+        component={Login}
+        options={{ headerShown: false, ...TransitionPresets.SlideFromRightIOS }}
+      />
+      <Stack.Screen
+        name="Register"
+        component={Register}
+        options={{ headerShown: false, ...TransitionPresets.SlideFromRightIOS }}
+      />
+      <Stack.Screen
+        name="SearchPage"
+        component={Search}
+        options={{
+          headerShown: false,
+          animationEnabled: true,
+          gestureEnabled: true,
+          gestureDirection: 'horizontal',
+          ...TransitionPresets.SlideFromRightIOS,
+        }}
+      />
+      <Stack.Screen
+        name="AddHobi"
+        component={AddHobiForm}
         options={{
           headerShown: false,
           animationEnabled: true,

@@ -3,6 +3,8 @@ import { StyleSheet, Text, View, ScrollView, TouchableOpacity, Animated } from '
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Search } from 'lucide-react-native';
 import { colors as palette } from '../../assets/theme';
+import { useNavigation } from '@react-navigation/native';
+import { Pressable } from 'react-native';
 
 const CATEGORIES = [
   { id: 1, label: 'Olahraga',   emoji: '🏋️' },
@@ -24,6 +26,7 @@ const HOBI_POPULER = [
 
 const Discover = () => {
   const [activeCategory, setActiveCategory] = useState(null);
+  const navigation = useNavigation();
 
   // Animated values untuk tiap category card
   const cardAnims = useRef(CATEGORIES.map(() => ({
@@ -68,10 +71,13 @@ const Discover = () => {
       <ScrollView showsVerticalScrollIndicator={false}>
 
         {/* Search Bar */}
-        <View style={styles.searchBar}>
+        <Pressable
+          style={styles.searchBar}
+          onPress={() => navigation.navigate('SearchPage')}
+        >
           <Search size={18} color={palette.grey(0.5)} />
           <Text style={styles.searchPlaceholder}>Cari hobi baru...</Text>
-        </View>
+        </Pressable>
 
         {/* Kategori */}
         <Text style={styles.sectionTitle}>Kategori</Text>
