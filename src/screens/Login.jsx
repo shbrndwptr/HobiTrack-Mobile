@@ -1,12 +1,14 @@
 import React, { useState, useEffect } from 'react';
 import {
   View, Text, TextInput, TouchableHighlight, TouchableOpacity,
-  StyleSheet, ActivityIndicator, Keyboard, TouchableWithoutFeedback,
+  StyleSheet, ActivityIndicator, Keyboard, TouchableWithoutFeedback, Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useNavigation } from '@react-navigation/native';
 import { Eye, EyeOff } from 'lucide-react-native';
 import { colors } from '../../assets/theme';
+import { supabase } from '../libs/supabase';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 const Login = () => {
   const navigation = useNavigation();
@@ -20,26 +22,46 @@ const Login = () => {
     setLoginDisabled(!(email.trim() && password.trim()));
   }, [email, password]);
 
-  const handleLogin = () => {
+  const handleLogin = async () => {
     setLoading(true);
-    setTimeout(() => {
+    try {
+      const { data, error } = await supabase.auth.signInWithPassword({
+        email: email,
+        password: password,
+      });
+      if (error) {
+        if (error.message === 'Invalid login credentials') {
+          Alert.alert('Error', 'Email atau Password salah');
+        } else {
+          Alert.alert('Error', error.message);
+        }
+        setLoading(false);
+        return;
+      }
+      const currentTime = new Date().getTime();
+      await AsyncStorage.setItem('userData', JSON.stringify({
+        token: data.session.access_token,
+        expires: currentTime + data.session.expires_in * 1000,
+      }));
+      setLoading(false);
       navigation.replace('MainApp');
-    }, 1500);
+    } catch (error) {
+      console.log(error);
+      Alert.alert('Error', error.message);
+      setLoading(false);
+    }
   };
 
   return (
-    <SafeAreaView style={{ flex: 1, backgroundColor: colors.white() }}>
+    <SafeAreaView style={{ flex: 1, backgroundColor: '#fafafa' }}>
       <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
         <View style={styles.container}>
-
           <View>
             <Text style={styles.header}>Log in</Text>
             <Text style={styles.caption}>
               Selamat datang kembali di HobiTrack! 👋
             </Text>
-
             <View style={styles.form}>
-              {/* Email */}
               <View>
                 <Text style={textInput.label}>Email</Text>
                 <View style={textInput.box}>
@@ -54,8 +76,6 @@ const Login = () => {
                   />
                 </View>
               </View>
-
-              {/* Password */}
               <View>
                 <Text style={textInput.label}>Password</Text>
                 <View style={[textInput.box, textInput.row]}>
@@ -76,28 +96,24 @@ const Login = () => {
               </View>
             </View>
           </View>
-
-          {/* Tombol Login */}
           <View style={{ gap: 12 }}>
             <TouchableHighlight
-                style={[styles.btn, { backgroundColor: isLoginDisabled ? 'rgba(253,38,235,0.4)' : 'rgb(253,38,235)' }]}
-                underlayColor={'rgba(253,38,235,0.9)'}
-                onPress={handleLogin}
-                disabled={isLoginDisabled}
+              style={[styles.btn, { backgroundColor: isLoginDisabled ? 'rgba(253,38,235,0.4)' : 'rgb(253,38,235)' }]}
+              underlayColor={'rgba(253,38,235,0.9)'}
+              onPress={handleLogin}
+              disabled={isLoginDisabled}
             >
               {loading
-                ? <ActivityIndicator color={colors.white()} />
+                ? <ActivityIndicator color="#fafafa" />
                 : <Text style={styles.btnText}>LOG IN</Text>}
             </TouchableHighlight>
-
             <View style={{ flexDirection: 'row', gap: 5, alignSelf: 'center' }}>
-              <Text style={{ color: colors.black(), fontSize: 13 }}>Belum punya akun?</Text>
+              <Text style={{ color: '#0a0a0a', fontSize: 13 }}>Belum punya akun?</Text>
               <TouchableOpacity onPress={() => navigation.navigate('Register')}>
-                <Text style={{ color: colors.blue(), fontWeight: '600', fontSize: 13 }}>Daftar</Text>
+                <Text style={{ color: 'rgb(253,38,235)', fontWeight: '600', fontSize: 13 }}>Daftar</Text>
               </TouchableOpacity>
             </View>
           </View>
-
         </View>
       </TouchableWithoutFeedback>
     </SafeAreaView>
@@ -121,7 +137,7 @@ const styles = StyleSheet.create({
 });
 
 const textInput = StyleSheet.create({
-  label: { fontSize: 13, color: 'rgb(253, 38, 235)', marginBottom: 6 },
+  label: { fontSize: 13, color: 'rgb(253,38,235)', marginBottom: 6 },
   box: {
     backgroundColor: 'rgba(120,130,150,0.07)',
     height: 52,

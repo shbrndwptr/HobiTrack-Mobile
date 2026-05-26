@@ -4,15 +4,14 @@ import {
   Animated, ActivityIndicator, Alert,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { ArrowLeft, Heart, Bookmark, Share2, Edit, Trash2 } from 'lucide-react-native';
+import { ArrowLeft, Heart, Bookmark, Edit, Trash2 } from 'lucide-react-native';
 import { useNavigation } from '@react-navigation/native';
-import axios from 'axios';
+import { supabase } from '../libs/supabase';
 import { formatDate } from '../utils/formatDate';
 
 const HobbyDetail = ({ route }) => {
   const { hobbyId } = route.params;
   const navigation = useNavigation();
-
   const [hobby, setHobby] = useState(null);
   const [loading, setLoading] = useState(true);
   const [liked, setLiked] = useState(false);
@@ -23,30 +22,30 @@ const HobbyDetail = ({ route }) => {
   const contentY   = useRef(new Animated.Value(50)).current;
   const contentOpa = useRef(new Animated.Value(0)).current;
 
-  // GET by ID
   useEffect(() => {
-    const fetchHobi = async () => {
-      try {
-        const response = await axios.get(
-          `https://6a12c18d78d0434e0d5d6e53.mockapi.io/hobi/${hobbyId}`
-        );
-        setHobby(response.data);
-        setLoading(false);
-
-        // Jalankan animasi setelah data masuk
-        Animated.spring(heroScale, { toValue: 1, friction: 5, useNativeDriver: true }).start();
-        Animated.timing(heroOpa, { toValue: 1, duration: 300, useNativeDriver: true }).start();
-        Animated.parallel([
-          Animated.timing(contentY, { toValue: 0, duration: 400, delay: 150, useNativeDriver: true }),
-          Animated.timing(contentOpa, { toValue: 1, duration: 400, delay: 150, useNativeDriver: true }),
-        ]).start();
-      } catch (error) {
-        console.error(error);
-        setLoading(false);
-      }
-    };
-    fetchHobi();
+    getHobiById();
   }, [hobbyId]);
+
+  // GET by ID
+  const getHobiById = async () => {
+    try {
+      const { data, error } = await supabase
+        .from('hobi').select('*').eq('id', hobbyId).single();
+      if (error) throw error;
+      setHobby(data);
+
+      Animated.spring(heroScale, { toValue: 1, friction: 5, useNativeDriver: true }).start();
+      Animated.timing(heroOpa, { toValue: 1, duration: 300, useNativeDriver: true }).start();
+      Animated.parallel([
+        Animated.timing(contentY, { toValue: 0, duration: 400, delay: 150, useNativeDriver: true }),
+        Animated.timing(contentOpa, { toValue: 1, duration: 400, delay: 150, useNativeDriver: true }),
+      ]).start();
+    } catch (error) {
+      console.error(error);
+    } finally {
+      setLoading(false);
+    }
+  };
 
   // DELETE
   const handleDelete = () => {
@@ -61,9 +60,9 @@ const HobbyDetail = ({ route }) => {
           onPress: async () => {
             try {
               setLoading(true);
-              await axios.delete(
-                `https://6a12c18d78d0434e0d5d6e53.mockapi.io/hobi/${hobbyId}`
-              );
+              const { error } = await supabase
+                .from('hobi').delete().eq('id', hobbyId);
+              if (error) throw error;
               navigation.navigate('MainApp', { screen: 'Profile' });
             } catch (error) {
               console.error(error);
@@ -89,38 +88,27 @@ const HobbyDetail = ({ route }) => {
 
   return (
     <SafeAreaView style={styles.container}>
-      {/* Header */}
       <View style={styles.header}>
         <TouchableOpacity onPress={() => navigation.goBack()}>
           <ArrowLeft color="rgba(120,130,150,0.6)" size={24} />
         </TouchableOpacity>
         <View style={styles.headerRight}>
           <TouchableOpacity onPress={() => setLiked(!liked)}>
-            <Heart
-              size={24}
-              color={liked ? '#e53935' : 'rgba(120,130,150,0.6)'}
-              fill={liked ? '#e53935' : 'none'}
-            />
+            <Heart size={24} color={liked ? '#e53935' : 'rgba(120,130,150,0.6)'} fill={liked ? '#e53935' : 'none'} />
           </TouchableOpacity>
           <TouchableOpacity onPress={() => setBookmarked(!bookmarked)}>
-            <Bookmark
-              size={24}
-              color={bookmarked ? 'rgba(40,90,200,1)' : 'rgba(120,130,150,0.6)'}
-              fill={bookmarked ? 'rgba(40,90,200,1)' : 'none'}
-            />
+            <Bookmark size={24} color={bookmarked ? 'rgba(40,90,200,1)' : 'rgba(120,130,150,0.6)'} fill={bookmarked ? 'rgba(40,90,200,1)' : 'none'} />
           </TouchableOpacity>
-          {/* Tombol Edit */}
           <TouchableOpacity onPress={() => navigation.navigate('EditHobi', { hobiId: hobbyId })}>
             <Edit size={24} color="rgba(120,130,150,0.6)" />
           </TouchableOpacity>
-          {/* Tombol Delete */}
           <TouchableOpacity onPress={handleDelete}>
             <Trash2 size={24} color="#e53935" />
           </TouchableOpacity>
         </View>
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 40 }}>
         <Animated.View style={[styles.heroSection, { opacity: heroOpa, transform: [{ scale: heroScale }] }]}>
           <View style={styles.emojiBox}>
             <Text style={styles.heroEmoji}>{hobby.emoji ?? '⭐'}</Text>
@@ -136,7 +124,7 @@ const HobbyDetail = ({ route }) => {
               </Text>
             </View>
           </View>
-          <Text style={styles.createdAt}>{formatDate(hobby.createdAt)}</Text>
+          <Text style={styles.createdAt}>{formatDate(hobby.created_at)}</Text>
         </Animated.View>
 
         <Animated.View style={{ opacity: contentOpa, transform: [{ translateY: contentY }] }}>
@@ -150,7 +138,6 @@ const HobbyDetail = ({ route }) => {
               <Text style={styles.infoValue}>{hobby.difficulty ?? '-'}</Text>
             </View>
           </View>
-
           <View style={styles.section}>
             <Text style={styles.sectionTitle}>Tentang Hobi Ini</Text>
             <Text style={styles.description}>{hobby.description ?? '-'}</Text>
@@ -165,20 +152,10 @@ export default HobbyDetail;
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: '#fff' },
-  header: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-  },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 24, paddingVertical: 12 },
   headerRight: { flexDirection: 'row', gap: 16 },
-  scrollContent: { paddingBottom: 40 },
   heroSection: { alignItems: 'center', paddingVertical: 24, gap: 10 },
-  emojiBox: {
-    width: 100, height: 100, borderRadius: 25,
-    backgroundColor: '#f5f5f5', justifyContent: 'center', alignItems: 'center',
-  },
+  emojiBox: { width: 100, height: 100, borderRadius: 25, backgroundColor: '#f5f5f5', justifyContent: 'center', alignItems: 'center' },
   heroEmoji: { fontSize: 52 },
   heroTitle: { fontSize: 24, fontWeight: 'bold', color: '#0a0a0a' },
   badgeRow: { flexDirection: 'row', gap: 10 },
@@ -186,10 +163,7 @@ const styles = StyleSheet.create({
   badgeText: { fontSize: 12, fontWeight: '600', color: '#285AC8' },
   createdAt: { fontSize: 12, color: '#999', marginTop: 4 },
   infoRow: { flexDirection: 'row', gap: 12, paddingHorizontal: 24, marginBottom: 20 },
-  infoCard: {
-    flex: 1, backgroundColor: '#f9f9f9', padding: 16,
-    borderRadius: 12, alignItems: 'center', gap: 4,
-  },
+  infoCard: { flex: 1, backgroundColor: '#f9f9f9', padding: 16, borderRadius: 12, alignItems: 'center', gap: 4 },
   infoLabel: { fontSize: 12, color: '#999' },
   infoValue: { fontSize: 14, fontWeight: 'bold', color: '#0a0a0a' },
   section: { paddingHorizontal: 24, marginBottom: 24, gap: 10 },

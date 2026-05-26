@@ -1,24 +1,63 @@
 import React, { useState, useCallback } from 'react';
 import {
   StyleSheet, Text, View, ScrollView, TouchableOpacity,
-  Animated, ActivityIndicator, RefreshControl, Pressable,
+  ActivityIndicator, RefreshControl, Pressable,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Settings, Edit } from 'lucide-react-native';
 import { useNavigation, useFocusEffect } from '@react-navigation/native';
-import axios from 'axios';
+import { supabase } from '../libs/supabase';
+import { useActionSheet } from '@expo/react-native-action-sheet';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { formatDate } from '../utils/formatDate';
 
 const Profile = () => {
   const navigation = useNavigation();
+  const { showActionSheetWithOptions } = useActionSheet();
   const [loading, setLoading] = useState(true);
+  const [profileData, setProfileData] = useState({});
   const [hobiData, setHobiData] = useState([]);
   const [refreshing, setRefreshing] = useState(false);
 
-  // GET semua hobi
+  const handleLogout = async () => {
+    await supabase.auth.signOut();
+    await AsyncStorage.removeItem('userData');
+    navigation.reset({ index: 0, routes: [{ name: 'Login' }] });
+  };
+
+  const openActionSheet = () => {
+    const options = ['Log out', 'Batal'];
+    showActionSheetWithOptions(
+      { options, cancelButtonIndex: 1, destructiveButtonIndex: 0 },
+      (selectedIndex) => { if (selectedIndex === 0) handleLogout(); }
+    );
+  };
+
+  const getDataProfile = async () => {
+    try {
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        const { data, error } = await supabase
+          .from('users').select('*').eq('id', user.id).single();
+        if (error) throw error;
+        setProfileData(data);
+      }
+    } catch (error) {
+      console.error('Error fetching profile:', error.message);
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const getDataHobi = async () => {
     try {
-      const response = await axios.get('https://6a12c18d78d0434e0d5d6e53.mockapi.io/hobi');
-      setHobiData(response.data);
+      const { data: { user } } = await supabase.auth.getUser();
+      if (user) {
+        const { data, error } = await supabase
+          .from('hobi').select('*').eq('user_id', user.id);
+        if (error) throw error;
+        setHobiData(data);
+      }
     } catch (error) {
       console.error(error);
     } finally {
@@ -26,15 +65,15 @@ const Profile = () => {
     }
   };
 
-  // Refresh saat tarik ke bawah
   const onRefresh = useCallback(() => {
     setRefreshing(true);
-    getDataHobi().then(() => setRefreshing(false));
+    Promise.all([getDataProfile(), getDataHobi()])
+      .then(() => setRefreshing(false));
   }, []);
 
-  // Otomatis fetch ulang setiap kali screen difokus
   useFocusEffect(
     useCallback(() => {
+      getDataProfile();
       getDataHobi();
     }, [])
   );
@@ -43,26 +82,29 @@ const Profile = () => {
 
   return (
     <SafeAreaView style={styles.container}>
-      {/* Header */}
       <View style={styles.header}>
         <Text style={styles.title}>Profile</Text>
-        <Settings size={22} color="#0a0a0a" />
+        <TouchableOpacity onPress={openActionSheet}>
+          <Settings size={22} color="#0a0a0a" />
+        </TouchableOpacity>
       </View>
 
       <ScrollView
         showsVerticalScrollIndicator={false}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
       >
-        {/* Avatar */}
         <View style={styles.profileSection}>
           <View style={styles.avatar}>
-            <Text style={styles.avatarText}>HT</Text>
+            <Text style={styles.avatarText}>
+              {profileData.full_name ? profileData.full_name.charAt(0).toUpperCase() : 'HT'}
+            </Text>
           </View>
-          <Text style={styles.name}>HobiTracker</Text>
-          <Text style={styles.joined}>Bergabung sejak Mei 2025</Text>
+          <Text style={styles.name}>{profileData.full_name ?? 'HobiTracker'}</Text>
+          <Text style={styles.joined}>
+            Bergabung sejak {formatDate(profileData.created_at)}
+          </Text>
         </View>
 
-        {/* Statistik */}
         <View style={styles.statsRow}>
           <View style={styles.statCard}>
             <Text style={styles.statNumber}>{hobiData.length}</Text>
@@ -78,12 +120,10 @@ const Profile = () => {
           </View>
         </View>
 
-        {/* Tombol Edit Profile */}
         <TouchableOpacity style={styles.editButton}>
           <Text style={styles.editText}>Edit Profile</Text>
         </TouchableOpacity>
 
-        {/* Daftar Hobi */}
         <Text style={styles.sectionTitle}>Hobi Saya</Text>
 
         {loading ? (
@@ -106,10 +146,7 @@ const Profile = () => {
                   <Text style={styles.hobiTitle}>{item.title}</Text>
                   <Text style={styles.hobiCategory}>{item.category}</Text>
                 </View>
-                <View style={[
-                  styles.statusBadge,
-                  { backgroundColor: item.done ? '#4CAF5020' : '#99999920' }
-                ]}>
+                <View style={[styles.statusBadge, { backgroundColor: item.done ? '#4CAF5020' : '#99999920' }]}>
                   <Text style={[styles.statusText, { color: item.done ? '#4CAF50' : '#999' }]}>
                     {item.done ? 'Done' : 'Belum'}
                   </Text>
@@ -120,12 +157,8 @@ const Profile = () => {
         )}
       </ScrollView>
 
-      {/* Floating Button tambah hobi */}
       <Pressable
-        style={({ pressed }) => [
-          styles.floatingButton,
-          { opacity: pressed ? 0.8 : 1, transform: [{ scale: pressed ? 0.95 : 1 }] },
-        ]}
+        style={({ pressed }) => [styles.floatingButton, { opacity: pressed ? 0.8 : 1 }]}
         onPress={() => navigation.navigate('AddHobi')}
       >
         <Edit color="#fafafa" size={20} />
